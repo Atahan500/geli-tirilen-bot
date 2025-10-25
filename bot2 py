@@ -1,0 +1,55 @@
+import discord
+from discord.ext import commands
+from gen_pass import gen_pass  # Kendi şifre oluşturucu fonksiyonun
+
+import os
+from dotenv import load_dotenv
+
+load_dotenv()  # .env dosyasından token'ı okur
+
+intents = discord.Intents.default()
+intents.message_content = True
+
+bot = commands.Bot(command_prefix="!", intents=intents)
+
+@bot.event
+async def on_ready():
+    print(f"{bot.user} olarak giriş yapıldı!")
+
+@bot.command(name="merhaba")
+async def merhaba(ctx):
+    await ctx.send(f"Selam {ctx.author.mention}! 👋")
+
+@bot.command(name="bye")
+async def bye(ctx):
+    await ctx.send("Görüşürüz! 😊")
+
+@bot.command(name="şifre")
+async def şifre(ctx, uzunluk: int = 12):
+    """Rastgele bir şifre oluşturur. Varsayılan uzunluk 12."""
+    password = gen_pass(uzunluk)
+    await ctx.send(f"🔐 Rastgele şifren: `{password}`")
+
+@bot.command(name="yardım")
+async def yardım(ctx):
+    help_text = """
+**Kullanılabilir Komutlar:**
+`!merhaba` → Selam verir.
+`!bye` → Veda eder.
+`!şifre [uzunluk]` → Rastgele şifre oluşturur.
+`!yardım` → Bu menüyü gösterir.
+"""
+    await ctx.send(help_text)
+
+@bot.event
+async def on_command_error(ctx, error):
+    if isinstance(error, commands.MissingRequiredArgument):
+        await ctx.send("⚠️ Eksik argüman! Komutu doğru kullandığından emin ol.")
+    elif isinstance(error, commands.CommandNotFound):
+        await ctx.send("❌ Böyle bir komut yok. `!yardım` yazabilirsin.")
+    else:
+        await ctx.send("🚨 Bir hata oluştu.")
+        raise error  # Konsolda da görelim
+
+# .env dosyasında DISCORD_TOKEN=bot_token_değerin olmalı
+bot.run(os.getenv("DISCORD_TOKEN"))
